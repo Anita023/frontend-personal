@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Gestión de personal",
+    "slug": "frontend-personal",
+    "version": "1.0.0",
+    "scheme": "frontend-personal",
+    "platforms": [
+      "android",
+      "web"
+    ],
+    "android": {
+      "package": "com.sena.frontendpersonal"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-sharing",
+      "expo-web-browser"
+    ]
+  }
+}

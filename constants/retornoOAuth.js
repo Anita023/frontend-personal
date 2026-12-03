@@ -1,0 +1,1 @@
+export const retornoAndroid = 'frontend-personal://oauth-retorno';
