@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    { "source": "/menu", "destination": "/index.html" },
+    { "source": "/oauth-retorno", "destination": "/index.html" },
+    { "source": "/perfiles-sociales", "destination": "/index.html" },
+    { "source": "/personas", "destination": "/index.html" },
+    { "source": "/redes-sociales", "destination": "/index.html" },
+    { "source": "/registro", "destination": "/index.html" },
+    { "source": "/reportes", "destination": "/index.html" },
+    { "source": "/telefonos", "destination": "/index.html" },
+    { "source": "/verificar", "destination": "/index.html" }
+  ]
+}
