@@ -30,7 +30,7 @@ Versiones resueltas en [package-lock.json](package-lock.json). La aplicación de
 
 ## Arquitectura y archivos principales
 
-Expo Router carga las pantallas desde `app/`. Las pantallas usan componentes reutilizables y un contexto de autenticación. La capa de servicios crea un cliente Axios por API. Los módulos con sufijo `.web.js` implementan las variantes web de OAuth y entrega de PDF.
+El frontend se integra con los servicios independientes de autenticación, gestión y reportes. Autenticación y gestión usan sus esquemas PostgreSQL. Reportes consulta a gestión por HTTP con el JWT. Expo Router carga las pantallas desde `app/`. Las pantallas usan componentes reutilizables y un contexto de autenticación. La capa de servicios crea un cliente Axios por API. Los módulos con sufijo `.web.js` implementan las variantes web de OAuth y entrega de PDF.
 
 | Ubicación | Responsabilidad |
 |---|---|
@@ -86,11 +86,17 @@ Expo incorpora las variables `EXPO_PUBLIC_*` al código distribuido. La configur
 npm.cmd run web
 ```
 
-Abre la dirección que muestra Expo. Para un recorrido local, inicia los tres microservicios y autoriza el origen web que use Expo en la configuración CORS del backend.
+Abre la dirección que muestra Expo. En desarrollo se admiten `http://localhost:8081` y `http://127.0.0.1:8081` por defecto. En producción los servicios exigen el origen de Vercel en `CORS_ORIGINS`. Gestión y reportes también admiten `CORS_ORIGIN` como alternativa si la variable plural está vacía o ausente.
 
 ### Ejecutar en Android
 
-Inicia un emulador o conecta un dispositivo con depuración USB. Usa este comando para compilar e instalar la development build del proyecto.
+Para el recorrido sin OAuth, usa Expo Go compatible con SDK 58. Conecta el teléfono y el computador a la misma red y escanea el QR de Expo. Para usar los servicios publicados, configura las tres URL HTTPS de Render en las variables públicas y deja `EXPO_PUBLIC_OAUTH_HABILITADO=false`.
+
+```powershell
+npm.cmd start -- --go --lan --port 8081
+```
+
+Para preparar una development build de Android, inicia un emulador o conecta un dispositivo con depuración USB y ejecuta el siguiente comando.
 
 ```powershell
 npx.cmd expo run:android
@@ -118,12 +124,12 @@ Para servicios locales, usa direcciones alcanzables desde Android. El emulador e
 
 Con el acceso social habilitado y el backend configurado, los botones de Google y Facebook abren una sesión de navegador con Expo WebBrowser. El usuario autoriza el acceso en el proveedor.
 
-1. Para cada intento, Expo Crypto genera un verificador aleatorio de 32 bytes, representado en hexadecimal. El cliente envía su resumen SHA-256 junto con la plataforma al inicio OAuth del backend.
+1. Para cada intento, Expo Crypto genera un verificador aleatorio de 32 bytes, representado en hexadecimal. El cliente envía su resumen SHA-256 junto con la plataforma al inicio OAuth del backend. El servidor vincula el desafío al `state`, contrasta el `state` con la cookie del navegador y consume ese estado una sola vez.
 2. En web, el cliente requiere un contexto seguro y vuelve al mismo origen en `/oauth-retorno`. La pantalla completa la sesión de la ventana emergente. En Android, WebBrowser recibe `frontend-personal://oauth-retorno` y Expo Router evita abrir una segunda pantalla para ese mismo retorno.
 3. El frontend comprueba protocolo, host, ruta y formato del retorno. Si Facebook solicita verificar el correo, el usuario introduce el código de seis dígitos y la app obtiene el código temporal de intercambio.
-4. La app envía el código temporal y el verificador original a `POST /api/auth/oauth/token`. El JWT se recibe en la respuesta y se valida mediante `/api/auth/perfil`, igual que en el inicio por correo.
+4. La app envía `code` y el verificador original a `POST /api/auth/oauth/token`. El backend también admite `codigo` y responde `401` si el código temporal es inválido, se utilizó o venció. El código es de un solo uso y vence a los cinco minutos. El JWT llega en el cuerpo de la respuesta y se valida con `/api/auth/perfil`.
 
-La activación de los botones requiere confirmar el flujo de cada proveedor en producción. La advertencia de seguridad del navegador observada durante el proyecto sigue pendiente de diagnóstico y resolución. Si aparece, detén ese intento de acceso.
+Los retornos de aplicación se configuran en el backend con `APP_REDIRECT_WEB_URL` y `APP_REDIRECT_ANDROID_URL`. `APP_REDIRECT_URL` queda reservado al retorno académico local en `/api/auth/oauth/resultado`, cuya aceptación está pendiente de confirmación con el profesor.
 
 ### Almacenamiento y protección
 
@@ -148,11 +154,11 @@ Los cuatro módulos comparten una pantalla con listado, filtro de texto, consult
 
 Los formularios de acceso validan correo y código de seis dígitos. Al registrarte, usa una contraseña de al menos ocho caracteres, con una mayúscula, una minúscula y un número. El formulario conserva el máximo de 72 bytes UTF-8 y pide que la confirmación coincida. Gestión comprueba campos requeridos, fechas válidas y no futuras, teléfonos de 7 a 15 dígitos con `+` inicial opcional, y URL de perfiles con HTTP o HTTPS.
 
-Las pantallas muestran mensajes para errores de validación, registros inexistentes, conflictos, sesión vencida, conexión y tiempos de espera según la operación. Si una escritura tarda demasiado, actualiza la lista antes de repetirla para comprobar si el backend guardó el cambio.
+Los microservicios centralizan los errores en `{ error, detalles }`. Las pantallas muestran mensajes para errores de validación, registros inexistentes, conflictos, sesión vencida, conexión y tiempos de espera según la operación. Los servicios registran fecha UTC, método, plantilla de ruta, estado HTTP y duración, sin copiar cuerpos, parámetros ni credenciales. Si una escritura tarda demasiado, actualiza la lista antes de repetirla para comprobar si el backend guardó el cambio.
 
 ## Reportes PDF y comunicación con las API
 
-En **Reportes PDF**, la app solicita `GET /api/reportes/personas` con el JWT. El servicio genera el PDF. El cliente recibe los bytes y comprueba la firma del archivo antes de entregarlo. Puede usar el nombre de `Content-Disposition` si está disponible y cumple el formato esperado. En caso contrario, genera un nombre con la fecha de Bogotá.
+En **Reportes PDF**, la app solicita `GET /api/reportes/personas` con el JWT. El servicio genera el PDF de personas activas e incluye sus teléfonos activos e inactivos con número, tipo y estado. El cliente recibe los bytes y comprueba la firma del archivo antes de entregarlo. Reportes expone `Content-Disposition` al origen web autorizado. El cliente usa ese nombre si está disponible y cumple el formato esperado. En caso contrario, genera un nombre con la fecha de Bogotá.
 
 - En **web**, crea un Blob e inicia la descarga en el navegador. Revisa la carpeta de descargas.
 - En **Android**, escribe una copia en caché y abre el menú del sistema para guardar o compartir el archivo cuando Expo Sharing está disponible.
@@ -183,19 +189,28 @@ El script `npm.cmd run build` exporta las plataformas declaradas, web y Android.
 
 ### Validaciones realizadas
 
-- Revisión estática de rutas, formularios, clientes Axios, variables públicas, almacenamiento de sesión y configuración de Vercel.
-- `npm.cmd run check` terminó en modo sin conexión con las dependencias disponibles localmente. Expo advirtió que la comprobación de versiones en este modo es limitada.
-- `npm.cmd run build` exportó correctamente los paquetes web y Android con valores locales de ejemplo y la carga de archivos `.env` desactivada. Esta comprobación cubre el empaquetado. Las pruebas de ejecución en navegador y dispositivo siguen pendientes.
+| Grupo | Aprobadas | Alcance |
+|---|---:|---|
+| Autenticación | 32 | Registro, errores, sesión y canje OAuth con datos ficticios o mocks. |
+| Gestión | 12 | Errores, JWT y CORS con pruebas HTTP locales. |
+| Reportes | 25 | Contenido y paginación del PDF, fallos de gestión y CORS. |
+| Frontend | 7 | Validación del formulario y compatibilidad del inicio de sesión. |
+| **Total automatizadas** | **76** | Suites de Node.js. |
+| Funcionales web | 10 | Comprobaciones manuales aprobadas. |
+| Funcionales Android | 11 | Comprobaciones aprobadas mediante Expo Go, con OAuth deshabilitado. |
+| **Total acumulado** | **97** | 76 automatizadas y 21 funcionales. |
+
+La suite del frontend se ejecuta con `node --test test/validacionAuth.test.mjs`. `npm.cmd run check` terminó en modo sin conexión con las dependencias disponibles, una modalidad de validación limitada. `npm.cmd run build` exportó correctamente los paquetes web y Android con valores de ejemplo. Las pruebas funcionales Android se realizaron en Expo Go con la cuenta de prueba existente.
+
+Para reproducir pruebas HTTP e inicializar una base de prueba, consulta las instrucciones de Postman y SQL del backend. El README principal explica los patrones Strategy, Adapter, Repository y Chain of Responsibility en sus ubicaciones del backend. [Documentación del backend](https://github.com/Anita023/Trabajo_Final)
 
 ### Pruebas pendientes
 
-- Completar un recorrido con datos ficticios en web y Android que cubra registro, reenvío, verificación, inicio de sesión, restauración y cierre.
-- Comprobar el CRUD de los cuatro módulos y sus respuestas de error con una base aislada.
-- Verificar descarga en web y el menú de uso compartido en un dispositivo Android.
-- Validar Google y Facebook de extremo a extremo, incluido el retorno en una development build y la verificación adicional de Facebook, y resolver la advertencia de seguridad del navegador.
-- Comprobar la carga directa de rutas en Vercel y los tiempos de espera tras la reactivación de Render.
+- OAuth real en producción sigue pendiente por la advertencia de seguridad de Chrome. Se envió una solicitud de revisión a Google y su resolución sigue sin confirmarse. Mantén suspendidas las pruebas con proveedores mientras persista la advertencia.
+- OAuth en Android requiere una development build. Las comprobaciones de Expo Go se realizaron con OAuth deshabilitado.
+- El retorno académico mediante `APP_REDIRECT_URL` queda pendiente de confirmación con el profesor. La implementación actual lo admite para el flujo legado local.
+- El registro y las operaciones de escritura se probaron anteriormente. Después de las últimas correcciones no se repitió el recorrido integral de escritura. Actualmente no hay una base de datos aislada para repetirlo.
 
-El repositorio carece de un script `test`. La cobertura funcional depende de las pruebas manuales anteriores. El objetivo multiplataforma actual es web y Android. El acceso social depende de un origen y retornos autorizados, y requiere una compilación propia para Android.
 
 ## Autoría
 
