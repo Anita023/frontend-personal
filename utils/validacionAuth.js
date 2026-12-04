@@ -7,7 +7,12 @@ export function validarFormulario(modo, { nombre, correo, password, confirmacion
   }
 
   if (!password) return 'Escribe tu contraseña.';
-  if (modo === 'registro' && password.length < 8) return 'Usa al menos ocho caracteres.';
+  if (modo === 'registro') {
+    if ([...password].length < 8) return 'Usa al menos ocho caracteres.';
+    if (!/\p{Lu}/u.test(password) || !/\p{Ll}/u.test(password) || !/\p{Nd}/u.test(password)) {
+      return 'Incluye al menos una mayúscula, una minúscula y un número.';
+    }
+  }
   // El servidor cuenta bytes UTF-8, por lo que algunos caracteres ocupan más de un byte.
   let bytes = 0;
   for (const caracter of password) {

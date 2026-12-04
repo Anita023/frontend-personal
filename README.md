@@ -146,7 +146,7 @@ Los cuatro módulos comparten una pantalla con listado, filtro de texto, consult
 
 ### Validación y errores
 
-Los formularios de acceso validan correo y código de seis dígitos. El registro exige contraseña de al menos ocho caracteres, hasta 72 bytes UTF-8, y confirmación coincidente. Gestión comprueba campos requeridos, fechas válidas y no futuras, teléfonos de 7 a 15 dígitos con `+` inicial opcional, y URL de perfiles con HTTP o HTTPS.
+Los formularios de acceso validan correo y código de seis dígitos. Al registrarte, usa una contraseña de al menos ocho caracteres, con una mayúscula, una minúscula y un número. El formulario conserva el máximo de 72 bytes UTF-8 y pide que la confirmación coincida. Gestión comprueba campos requeridos, fechas válidas y no futuras, teléfonos de 7 a 15 dígitos con `+` inicial opcional, y URL de perfiles con HTTP o HTTPS.
 
 Las pantallas muestran mensajes para errores de validación, registros inexistentes, conflictos, sesión vencida, conexión y tiempos de espera según la operación. Si una escritura tarda demasiado, actualiza la lista antes de repetirla para comprobar si el backend guardó el cambio.
 

@@ -13,7 +13,7 @@ import { PantallaPersonal } from './PantallaPersonal';
 
 const textos = {
   login: ['Iniciar sesión', 'Accede a Gestión de personal con tu correo.', 'log-in-outline'],
-  registro: ['Crear cuenta', 'Registra tus datos para verificar tu correo.', 'person-add-outline'],
+  registro: ['Crear cuenta', 'Usa al menos ocho caracteres, con una mayúscula, una minúscula y un número.', 'person-add-outline'],
   verificacion: ['Verificar correo', 'Ingresa el código de seis dígitos que recibiste.', 'mail-outline'],
 };
 
