@@ -7,6 +7,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [cuenta, setCuenta] = useState(null);
+  const [correoPendiente, setCorreoPendiente] = useState('');
   const [cargandoSesion, setCargandoSesion] = useState(true);
   const [errorSesion, setErrorSesion] = useState('');
   const [intento, setIntento] = useState(0);
@@ -52,6 +53,7 @@ export function AuthProvider({ children }) {
     // La cuenta se habilita después de que /perfil confirma el JWT.
     const perfil = await consultarPerfil(token);
     await guardarToken(token);
+    setCorreoPendiente('');
     setErrorSesion('');
     setCuenta(perfil);
   }
@@ -79,7 +81,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ cuenta, cargandoSesion, errorSesion, iniciarSesion, establecerSesion, cerrarSesion, invalidarSesion, reintentarSesion }}>
+    <AuthContext.Provider value={{ cuenta, correoPendiente, setCorreoPendiente, cargandoSesion, errorSesion, iniciarSesion, establecerSesion, cerrarSesion, invalidarSesion, reintentarSesion }}>
       {children}
     </AuthContext.Provider>
   );

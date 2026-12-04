@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View, StyleSheet } from 'react-native';
+import { Link } from 'expo-router';
 import { colores } from '../constants/colores';
 import { useAuth } from '../context/AuthContext';
 import { crearIntento, errorOAuth, intercambiarOAuth, leerRetorno, verificarCorreoOAuth } from '../services/oauth';
@@ -96,8 +97,9 @@ export function AccesoOAuth({ bloqueado, cambiarBloqueo, children }) {
   }
 
   if (pendiente) return (
-    <PantallaPersonal titulo="Verificar correo de Facebook" icono="mail-outline"
-      descripcion="Escribe el código que enviamos al correo asociado a tu cuenta de Facebook.">
+    <PantallaPersonal titulo="Verificar tu correo" icono="mail-outline"
+      identificacion="Gestión de personal · Proyecto académico"
+      descripcion="Gestión de personal envió un código al correo asociado a tu cuenta de Facebook para verificar que te pertenece.">
       <View style={estilos.tarjeta}>
         <CampoFormulario etiqueta="Código de seis dígitos" value={codigo} keyboardType="number-pad" maxLength={6}
           editable={!accion} autoComplete="one-time-code" onChangeText={(valor) => setCodigo(valor.replace(/[^0-9]/g, ''))} />
@@ -109,6 +111,7 @@ export function AccesoOAuth({ bloqueado, cambiarBloqueo, children }) {
           setMensaje('');
         }} />
       </View>
+      <Link href="/privacidad" style={estilos.enlace}>Aviso de privacidad</Link>
     </PantallaPersonal>
   );
 
@@ -117,12 +120,25 @@ export function AccesoOAuth({ bloqueado, cambiarBloqueo, children }) {
       <Text style={estilos.titulo}>Iniciar sesión con redes sociales</Text>
       {!habilitado && <Text style={estilos.mensaje}>Acceso social pendiente de configuración.</Text>}
       {!!mensaje && <Text accessibilityRole="alert" style={estilos.mensaje}>{mensaje}</Text>}
-      <View style={estilos.botones}>
-        <BotonPrincipal titulo="Google" icono="logo-google" cargando={accion === 'google'}
-          deshabilitado={!intentos || !!accion || bloqueado} alPresionar={() => iniciar('google')} />
-        <BotonPrincipal titulo="Facebook" icono="logo-facebook" cargando={accion === 'facebook'}
-          deshabilitado={!intentos || !!accion || bloqueado} alPresionar={() => iniciar('facebook')} />
-      </View>
+      {habilitado && (
+        <>
+          <Text style={estilos.mensaje}>
+            El acceso social se abre en el sitio del proveedor. Introduce tus credenciales de Google o Facebook solo allí.
+          </Text>
+          <View style={estilos.botones}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Iniciar sesión con Google"
+              accessibilityState={{ disabled: !intentos || !!accion || bloqueado, busy: accion === 'google' }}
+              disabled={!intentos || !!accion || bloqueado} onPress={() => iniciar('google')}
+              style={[estilos.botonGoogle, (!intentos || !!accion || bloqueado) && estilos.inactivo]}>
+              {accion === 'google' ? <ActivityIndicator color={colores.principal} /> : (
+                <Image source={require('../assets/google-sign-in.png')} style={estilos.imagenGoogle} accessible={false} />
+              )}
+            </Pressable>
+            <BotonPrincipal titulo="Continuar con Facebook" cargando={accion === 'facebook'}
+              deshabilitado={!intentos || !!accion || bloqueado} alPresionar={() => iniciar('facebook')} />
+          </View>
+        </>
+      )}
     </View>,
   );
 }
@@ -131,5 +147,9 @@ const estilos = StyleSheet.create({
   tarjeta: { padding: 20, backgroundColor: colores.blanco, borderRadius: 18, borderWidth: 1, borderColor: colores.borde, gap: 14 },
   titulo: { color: colores.principal, fontWeight: '700' },
   mensaje: { color: colores.texto, lineHeight: 20 },
-  botones: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  botones: { gap: 10, alignItems: 'center' },
+  botonGoogle: { minHeight: 48, width: 180, alignItems: 'center', justifyContent: 'center' },
+  imagenGoogle: { width: 180, height: 40 },
+  inactivo: { opacity: 0.55 },
+  enlace: { color: colores.principal, textDecorationLine: 'underline' },
 });

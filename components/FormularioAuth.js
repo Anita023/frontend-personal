@@ -12,15 +12,15 @@ import { CampoFormulario } from './CampoFormulario';
 import { PantallaPersonal } from './PantallaPersonal';
 
 const textos = {
-  login: ['Iniciar sesión', 'Accede a Gestión de personal con tu correo.', 'log-in-outline'],
-  registro: ['Crear cuenta', 'Usa al menos ocho caracteres, con una mayúscula, una minúscula y un número.', 'person-add-outline'],
-  verificacion: ['Verificar correo', 'Ingresa el código de seis dígitos que recibiste.', 'mail-outline'],
+  login: ['Iniciar sesión', 'Usa tu correo y la contraseña de tu cuenta de Gestión de personal.', 'log-in-outline'],
+  registro: ['Crear cuenta', 'Crea una contraseña propia para Gestión de personal. Usa al menos ocho caracteres, con una mayúscula, una minúscula y un número.', 'person-add-outline'],
+  verificacion: ['Verificar correo', 'Ingresa el código de seis dígitos que Gestión de personal envió a tu correo.', 'mail-outline'],
 };
 
 export function FormularioAuth({ modo }) {
   const params = useLocalSearchParams();
-  const { iniciarSesion, errorSesion, reintentarSesion } = useAuth();
-  const [correo, setCorreo] = useState(typeof params.correo === 'string' ? params.correo : '');
+  const { iniciarSesion, errorSesion, reintentarSesion, correoPendiente, setCorreoPendiente } = useAuth();
+  const [correo, setCorreo] = useState(modo === 'verificacion' || params.verificado === 'si' ? correoPendiente : '');
   const [nombre, setNombre] = useState('');
   const [password, setPassword] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
@@ -56,10 +56,12 @@ export function FormularioAuth({ modo }) {
         await iniciarSesion({ correo: correoLimpio, password });
       } else if (tipo === 'registro') {
         await registrar({ correo: correoLimpio, nombre: nombre.trim(), password });
-        router.replace({ pathname: '/verificar', params: { correo: correoLimpio } });
+        setCorreoPendiente(correoLimpio);
+        router.replace('/verificar');
       } else if (tipo === 'verificacion') {
         await verificar({ correo: correoLimpio, codigo });
-        router.replace({ pathname: '/', params: { correo: correoLimpio, verificado: 'si' } });
+        setCorreoPendiente(correoLimpio);
+        router.replace({ pathname: '/', params: { verificado: 'si' } });
       } else {
         const respuesta = await reenviar(correoLimpio);
         setCodigo('');
@@ -76,7 +78,7 @@ export function FormularioAuth({ modo }) {
 
   function pantalla(accesoSocial) {
     return (
-    <PantallaPersonal titulo={titulo} descripcion={descripcion} icono={icono}>
+    <PantallaPersonal titulo={titulo} descripcion={descripcion} icono={icono} identificacion="Gestión de personal · Proyecto académico">
       <View style={estilos.tarjeta}>
         {esRegistro && (
           <CampoFormulario etiqueta="Nombre completo" value={nombre} onChangeText={setNombre}
@@ -89,7 +91,7 @@ export function FormularioAuth({ modo }) {
             keyboardType="number-pad" autoComplete="one-time-code" editable={!accion}
             onChangeText={(texto) => setCodigo(texto.replace(/[^0-9]/g, ''))} />
         ) : (
-          <CampoFormulario etiqueta="Contraseña" value={password} onChangeText={setPassword} esPassword
+          <CampoFormulario etiqueta="Contraseña de Gestión de personal" value={password} onChangeText={setPassword} esPassword
             autoCapitalize="none" autoComplete={esLogin ? 'current-password' : 'new-password'} editable={!accion} />
         )}
         {esRegistro && (
@@ -116,7 +118,7 @@ export function FormularioAuth({ modo }) {
             {esLogin ? (
               <>
                 <Link href="/registro" style={estilos.enlace}>Crear una cuenta</Link>
-                <Link href={{ pathname: '/verificar', params: { correo: correoLimpio } }} style={estilos.enlace}>
+                <Link href="/verificar" onPress={() => setCorreoPendiente(correoLimpio)} style={estilos.enlace}>
                   {requiereVerificacion ? 'Verificar mi correo para continuar' : 'Ya tengo un código'}
                 </Link>
                 {!!errorSesion && <Text accessibilityRole="button" onPress={reintentarSesion} style={estilos.enlace}>Reintentar sesión guardada</Text>}
@@ -126,6 +128,7 @@ export function FormularioAuth({ modo }) {
         )}
       </View>
       {accesoSocial}
+      <Link href="/privacidad" style={estilos.enlace}>Aviso de privacidad</Link>
     </PantallaPersonal>
     );
   }

@@ -32,6 +32,7 @@ function Navegacion() {
         <Stack.Screen name="perfiles-sociales" options={{ title: 'Perfiles sociales' }} />
         <Stack.Screen name="reportes" options={{ title: 'Reportes PDF' }} />
       </Stack.Protected>
+      <Stack.Screen name="privacidad" options={{ title: 'Aviso de privacidad' }} />
     </Stack>
   );
 }

@@ -3,13 +3,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colores } from '../constants/colores';
 
-export function PantallaPersonal({ titulo, descripcion, icono, ancho = 500, children }) {
+export function PantallaPersonal({ titulo, descripcion, icono, identificacion, ancho = 500, children }) {
   return (
     <SafeAreaView style={estilos.pantalla}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={estilos.scroll}>
         <View style={[estilos.contenido, { maxWidth: ancho }]}>
           <View style={estilos.cabecera}>
             <Ionicons name={icono} size={30} color={colores.azulClaro} />
+            {identificacion && <Text style={estilos.identificacion}>{identificacion}</Text>}
             <Text accessibilityRole="header" style={estilos.titulo}>{titulo}</Text>
             <Text style={estilos.descripcion}>{descripcion}</Text>
           </View>
@@ -27,4 +28,5 @@ const estilos = StyleSheet.create({
   cabecera: { backgroundColor: colores.principal, padding: 24, borderRadius: 22, gap: 10 },
   titulo: { color: colores.blanco, fontSize: 30, fontWeight: '800' },
   descripcion: { color: colores.azulClaro, fontSize: 16, lineHeight: 23 },
+  identificacion: { color: colores.blanco, fontWeight: '700' },
 });

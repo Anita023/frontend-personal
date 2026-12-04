@@ -4,6 +4,7 @@
     { "source": "/oauth-retorno", "destination": "/index.html" },
     { "source": "/perfiles-sociales", "destination": "/index.html" },
     { "source": "/personas", "destination": "/index.html" },
+    { "source": "/privacidad", "destination": "/index.html" },
     { "source": "/redes-sociales", "destination": "/index.html" },
     { "source": "/registro", "destination": "/index.html" },
     { "source": "/reportes", "destination": "/index.html" },
