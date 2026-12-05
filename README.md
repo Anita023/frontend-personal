@@ -30,7 +30,7 @@ Versiones resueltas en [package-lock.json](package-lock.json). La aplicación de
 
 ## Arquitectura y archivos principales
 
-El frontend se integra con los servicios independientes de autenticación, gestión y reportes. Autenticación y gestión usan sus esquemas PostgreSQL. Reportes consulta a gestión por HTTP con el JWT. Expo Router carga las pantallas desde `app/`. Las pantallas usan componentes reutilizables y un contexto de autenticación. La capa de servicios crea un cliente Axios por API. Los módulos con sufijo `.web.js` implementan las variantes web de OAuth y entrega de PDF.
+El frontend se integra con los servicios independientes de autenticación, gestión y reportes. Autenticación administra cuentas, códigos de verificación y OAuth en el esquema `authentication` de PostgreSQL. Gestión administra personas, teléfonos, redes y perfiles sociales en `personal_management`. Reportes genera PDF y consulta `GET /api/usuarios/completo` en Gestión por HTTPS, reenviando el JWT. Reportes opera sin conexión propia a PostgreSQL. Expo Router carga las pantallas desde `app/`. Las pantallas usan componentes reutilizables y un contexto de autenticación. La capa de servicios crea un cliente Axios por API. Los módulos con sufijo `.web.js` implementan las variantes web de OAuth y entrega de PDF.
 
 | Ubicación | Responsabilidad |
 |---|---|
@@ -120,6 +120,8 @@ Para servicios locales, usa direcciones alcanzables desde Android. El emulador e
 2. Introduce el código recibido en `/verificar`. Desde esa pantalla puedes solicitar otro código.
 3. Inicia sesión en `/` con la cuenta verificada. El frontend recibe el JWT y valida la sesión mediante `GET /api/auth/perfil` antes de guardar el token y mostrar el menú.
 
+En el registro, Autenticación valida antes de persistir que el nombre normalizado tenga hasta 100 caracteres y el correo normalizado hasta 150. Si un campo supera el límite, responde HTTP `400` con el detalle correspondiente.
+
 ### Google, Facebook y PKCE
 
 Con el acceso social habilitado y el backend configurado, los botones de Google y Facebook abren una sesión de navegador con Expo WebBrowser. El usuario autoriza el acceso en el proveedor.
@@ -129,7 +131,7 @@ Con el acceso social habilitado y el backend configurado, los botones de Google 
 3. El frontend comprueba protocolo, host, ruta y formato del retorno. Si Facebook solicita verificar el correo, el usuario introduce el código de seis dígitos y la app obtiene el código temporal de intercambio.
 4. La app envía `code` y el verificador original a `POST /api/auth/oauth/token`. El backend también admite `codigo` y responde `401` si el código temporal es inválido, se utilizó o venció. El código es de un solo uso y vence a los cinco minutos. El JWT llega en el cuerpo de la respuesta y se valida con `/api/auth/perfil`.
 
-Los retornos de aplicación se configuran en el backend con `APP_REDIRECT_WEB_URL` y `APP_REDIRECT_ANDROID_URL`. `APP_REDIRECT_URL` queda reservado al retorno académico local en `/api/auth/oauth/resultado`, cuya aceptación está pendiente de confirmación con el profesor.
+Los retornos de aplicación se configuran en el backend con `APP_REDIRECT_WEB_URL` y `APP_REDIRECT_ANDROID_URL`. El modo académico del backend usa `OAUTH_MODO_ACADEMICO=true` y `plataforma=academico` para volver a `/api/auth/oauth/resultado` mediante `APP_REDIRECT_URL`. Con navegador y Postman se puede intercambiar el código temporal de un solo uso con su verificador PKCE. El JWT se recibe en la respuesta del canje y queda fuera de la URL. Los destinos de web y Android se configuran por separado.
 
 ### Almacenamiento y protección
 
@@ -158,9 +160,9 @@ Los microservicios centralizan los errores en `{ error, detalles }`. Las pantall
 
 ## Reportes PDF y comunicación con las API
 
-En **Reportes PDF**, la app solicita `GET /api/reportes/personas` con el JWT. El servicio genera el PDF de personas activas e incluye sus teléfonos activos e inactivos con número, tipo y estado. El cliente recibe los bytes y comprueba la firma del archivo antes de entregarlo. Reportes expone `Content-Disposition` al origen web autorizado. El cliente usa ese nombre si está disponible y cumple el formato esperado. En caso contrario, genera un nombre con la fecha de Bogotá.
+En **Reportes PDF**, la app solicita `GET /api/reportes/personas` con el JWT. El servicio genera el PDF de personas activas e incluye sus teléfonos activos e inactivos con número, tipo y estado. Las secciones vacías de teléfonos o perfiles sociales indican «Sin registros». El cliente recibe los bytes y comprueba la firma del archivo antes de entregarlo. Reportes expone `Content-Disposition` al origen web autorizado. El cliente usa ese nombre si está disponible y cumple el formato esperado. En caso contrario, genera un nombre con la fecha de Bogotá.
 
-- En **web**, crea un Blob e inicia la descarga en el navegador. Revisa la carpeta de descargas.
+- En **web**, abre **Informes PDF** y selecciona **Generar y descargar PDF**. La aplicación crea un Blob e inicia la descarga en el navegador. Revisa la carpeta de descargas.
 - En **Android**, escribe una copia en caché y abre el menú del sistema para guardar o compartir el archivo cuando Expo Sharing está disponible.
 
 | Servicio | Uso | Endpoint público de estado |
@@ -189,16 +191,18 @@ El script `npm.cmd run build` exporta las plataformas declaradas, web y Android.
 
 ### Validaciones realizadas
 
+Las 94 pruebas automatizadas y las 21 comprobaciones funcionales corresponden a ejecuciones anteriores. El [índice de las 18 evidencias seleccionadas del backend](https://github.com/Anita023/Trabajo_Final/blob/main/docs/evidencias/README.md) incluye la descarga web del PDF y señala el alcance de cada captura.
+
 | Grupo | Aprobadas | Alcance |
 |---|---:|---|
-| Autenticación | 32 | Registro, errores, sesión y canje OAuth con datos ficticios o mocks. |
+| Autenticación | 49 | Registro, errores, sesión, seguridad, proxy y retorno académico OAuth con datos ficticios o mocks. |
 | Gestión | 12 | Errores, JWT y CORS con pruebas HTTP locales. |
-| Reportes | 25 | Contenido y paginación del PDF, fallos de gestión y CORS. |
+| Reportes | 26 | Contenido y paginación del PDF, fallos de gestión y CORS. |
 | Frontend | 7 | Validación del formulario y compatibilidad del inicio de sesión. |
-| **Total automatizadas** | **76** | Suites de Node.js. |
+| **Total automatizadas** | **94** | Suites de Node.js. |
 | Funcionales web | 10 | Comprobaciones manuales aprobadas. |
 | Funcionales Android | 11 | Comprobaciones aprobadas mediante Expo Go, con OAuth deshabilitado. |
-| **Total acumulado** | **97** | 76 automatizadas y 21 funcionales. |
+| **Total acumulado** | **115** | 94 automatizadas y 21 funcionales. |
 
 La suite del frontend se ejecuta con `node --test test/validacionAuth.test.mjs`. `npm.cmd run check` terminó en modo sin conexión con las dependencias disponibles, una modalidad de validación limitada. `npm.cmd run build` exportó correctamente los paquetes web y Android con valores de ejemplo. Las pruebas funcionales Android se realizaron en Expo Go con la cuenta de prueba existente.
 
@@ -206,9 +210,10 @@ Para reproducir pruebas HTTP e inicializar una base de prueba, consulta las inst
 
 ### Pruebas pendientes
 
-- OAuth real en producción sigue pendiente por la advertencia de seguridad de Chrome. Se envió una solicitud de revisión a Google y su resolución sigue sin confirmarse. Mantén suspendidas las pruebas con proveedores mientras persista la advertencia.
+- **Google OAuth:** el inicio de sesión funcionó según la prueba manual reportada. Falta una evidencia publicable de ese recorrido. La prueba reportada no confirma el estado de la revisión de seguridad de Google.
+- **Facebook OAuth:** el flujo está implementado. La validación integral en producción sigue pendiente por las restricciones de Meta.
 - OAuth en Android requiere una development build. Las comprobaciones de Expo Go se realizaron con OAuth deshabilitado.
-- El retorno académico mediante `APP_REDIRECT_URL` queda pendiente de confirmación con el profesor. La implementación actual lo admite para el flujo legado local.
+- El retorno académico mediante `APP_REDIRECT_URL` se probó con mocks. Falta comprobar el recorrido académico completo con proveedores reales.
 - El registro y las operaciones de escritura se probaron anteriormente. Después de las últimas correcciones no se repitió el recorrido integral de escritura. Actualmente no hay una base de datos aislada para repetirlo.
 
 
