@@ -1,12 +1,12 @@
 import { Link } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { BotonPrincipal } from '../components/BotonPrincipal';
-import { PantallaPersonal } from '../components/PantallaPersonal';
-import { colores } from '../constants/colores';
-import { useAuth } from '../context/AuthContext';
-import { mensajeErrorReporte, obtenerReportePersonas } from '../services/reportes';
-import { entregarReporte } from '../utils/entregarReporte';
+import { BotonPrincipal } from '../../components/BotonPrincipal';
+import { PantallaPersonal } from '../../components/PantallaPersonal';
+import { colores } from '../../constants/colores';
+import { useAuth } from '../../context/AuthContext';
+import { mensajeErrorReporte, obtenerReportePersonas } from '../../services/reportes';
+import { entregarReporte } from '../../utils/entregarReporte';
 
 export default function Reportes() {
   const { invalidarSesion } = useAuth();

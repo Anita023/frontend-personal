@@ -34,7 +34,7 @@ El frontend se integra con los servicios independientes de autenticación, gesti
 
 | Ubicación | Responsabilidad |
 |---|---|
-| [app/](app/) | Pantallas, navegación en pila en [`_layout.js`](app/_layout.js) y tratamiento del enlace de retorno Android en [`+native-intent.js`](app/+native-intent.js). |
+| [app/](app/) | Stack raíz en [`_layout.js`](app/_layout.js), Tabs protegidas en `app/(tabs)/` y tratamiento del enlace de retorno Android en [`+native-intent.js`](app/+native-intent.js). |
 | [components/](components/) | Formularios, selectores, detalle de registros, pantalla reutilizable de gestión y botones de acceso social. |
 | [context/AuthContext.js](context/AuthContext.js) | Inicio, restauración, invalidación y cierre de sesión. |
 | [services/](services/) | Clientes Axios y operaciones de autenticación, OAuth, gestión y reportes. |
@@ -45,12 +45,20 @@ El frontend se integra con los servicios independientes de autenticación, gesti
 
 ### Navegación
 
-La entrada es `expo-router/entry`. Al iniciar, el layout espera a que se compruebe la sesión. Después, `Stack.Protected` habilita las rutas según el estado de la cuenta y retira del historial las pantallas que quedan fuera del grupo autorizado.
+La entrada es `expo-router/entry`. El Stack raíz espera a que `AuthContext` compruebe la sesión. El inicio de sesión (`/`), el registro (`/registro`), la verificación de correo (`/verificar`) y el retorno OAuth (`/oauth-retorno`) se gestionan en ese Stack. El aviso de privacidad (`/privacidad`) es público.
 
-| Acceso | Rutas |
-|---|---|
-| Sin sesión | `/` para iniciar sesión, `/registro`, `/verificar` y `/oauth-retorno`. |
-| Con sesión | `/menu`, `/personas`, `/telefonos`, `/redes-sociales`, `/perfiles-sociales` y `/reportes`. |
+Con una sesión activa, `Stack.Protected` habilita el grupo `(tabs)`. El layout `app/(tabs)/_layout.js` organiza las seis pestañas de Expo Router. Los nombres largos se muestran en dos líneas en pantallas estrechas. Las URL conservan sus rutas porque el grupo `(tabs)` no forma parte de la URL.
+
+| Pestaña | Ruta | Contenido |
+|---|---|---|
+| Inicio | `/menu` | Menú principal, accesos directos a los módulos y botón **Cerrar sesión**. |
+| Personas | `/personas` | Gestión de personas. |
+| Teléfonos | `/telefonos` | Gestión de teléfonos. |
+| Redes sociales | `/redes-sociales` | Catálogo de redes sociales. |
+| Perfiles sociales | `/perfiles-sociales` | Gestión de los perfiles asociados a personas. |
+| Reportes | `/reportes` | Generación del reporte PDF de personas. |
+
+Al cerrar sesión, la aplicación borra el JWT local, vuelve al inicio de sesión y retira el grupo protegido del historial. Si se pulsa Atrás o se vuelve a abrir una URL protegida, el Stack exige iniciar sesión.
 
 ## Instalación en Windows
 
@@ -191,20 +199,19 @@ El script `npm.cmd run build` exporta las plataformas declaradas, web y Android.
 
 ### Validaciones realizadas
 
-Las 94 pruebas automatizadas y las 21 comprobaciones funcionales corresponden a ejecuciones anteriores. El [índice de las 18 evidencias seleccionadas del backend](https://github.com/Anita023/Trabajo_Final/blob/main/docs/evidencias/README.md) incluye la descarga web del PDF y señala el alcance de cada captura.
+El total del proyecto es de 96 pruebas automatizadas. La tabla también conserva el registro histórico de 21 comprobaciones funcionales. El [índice de las 18 evidencias seleccionadas del backend](https://github.com/Anita023/Trabajo_Final/blob/main/docs/evidencias/README.md) incluye la descarga web del PDF y señala el alcance de cada captura.
 
 | Grupo | Aprobadas | Alcance |
 |---|---:|---|
 | Autenticación | 49 | Registro, errores, sesión, seguridad, proxy y retorno académico OAuth con datos ficticios o mocks. |
 | Gestión | 12 | Errores, JWT y CORS con pruebas HTTP locales. |
 | Reportes | 26 | Contenido y paginación del PDF, fallos de gestión y CORS. |
-| Frontend | 7 | Validación del formulario y compatibilidad del inicio de sesión. |
-| **Total automatizadas** | **94** | Suites de Node.js. |
+| Frontend | 9 | Validación del formulario, compatibilidad del inicio de sesión, protección del grupo y configuración de las seis pestañas. |
+| **Total automatizadas** | **96** | Suites de Node.js. |
 | Funcionales web | 10 | Comprobaciones manuales aprobadas. |
 | Funcionales Android | 11 | Comprobaciones aprobadas mediante Expo Go, con OAuth deshabilitado. |
-| **Total acumulado** | **115** | 94 automatizadas y 21 funcionales. |
 
-La suite del frontend se ejecuta con `node --test test/validacionAuth.test.mjs`. `npm.cmd run check` terminó en modo sin conexión con las dependencias disponibles, una modalidad de validación limitada. `npm.cmd run build` exportó correctamente los paquetes web y Android con valores de ejemplo. Las pruebas funcionales Android se realizaron en Expo Go con la cuenta de prueba existente.
+La suite del frontend se ejecuta con `node --test test/*.test.mjs`. `npm.cmd run check` terminó en modo sin conexión con las dependencias disponibles, una modalidad de validación limitada. `npm.cmd run build` exportó correctamente los paquetes web y Android con valores de ejemplo. Las pruebas funcionales Android se realizaron en Expo Go con la cuenta de prueba existente. En la comprobación manual de la navegación con Tabs, se verificaron en el celular el inicio de sesión con correo y contraseña, la presencia de las seis pestañas, la navegación entre módulos, los accesos directos del menú, la generación del reporte PDF y el cierre de sesión. Expo Go se ejecutó con OAuth deshabilitado.
 
 Para reproducir pruebas HTTP e inicializar una base de prueba, consulta las instrucciones de Postman y SQL del backend. El README principal explica los patrones Strategy, Adapter, Repository y Chain of Responsibility en sus ubicaciones del backend. [Documentación del backend](https://github.com/Anita023/Trabajo_Final)
 

@@ -25,12 +25,7 @@ function Navegacion() {
         <Stack.Screen name="verificar" options={{ title: 'Verificar correo' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!cuenta}>
-        <Stack.Screen name="menu" options={{ title: 'Menú principal' }} />
-        <Stack.Screen name="personas" options={{ title: 'Personas' }} />
-        <Stack.Screen name="telefonos" options={{ title: 'Teléfonos' }} />
-        <Stack.Screen name="redes-sociales" options={{ title: 'Redes sociales' }} />
-        <Stack.Screen name="perfiles-sociales" options={{ title: 'Perfiles sociales' }} />
-        <Stack.Screen name="reportes" options={{ title: 'Reportes PDF' }} />
+        <Stack.Screen name="(tabs)" />
       </Stack.Protected>
       <Stack.Screen name="privacidad" options={{ title: 'Aviso de privacidad' }} />
     </Stack>

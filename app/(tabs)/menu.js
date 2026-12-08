@@ -1,13 +1,13 @@
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BotonPrincipal } from '../components/BotonPrincipal';
-import { PantallaPersonal } from '../components/PantallaPersonal';
-import { TarjetaServicio } from '../components/TarjetaServicio';
-import { colores } from '../constants/colores';
-import { useAuth } from '../context/AuthContext';
+import { BotonPrincipal } from '../../components/BotonPrincipal';
+import { PantallaPersonal } from '../../components/PantallaPersonal';
+import { TarjetaServicio } from '../../components/TarjetaServicio';
+import { colores } from '../../constants/colores';
+import { useAuth } from '../../context/AuthContext';
 
-import { modulosGestion } from '../constants/modulosGestion';
+import { modulosGestion } from '../../constants/modulosGestion';
 
 export default function Menu() {
   const { cuenta, cerrarSesion } = useAuth();
