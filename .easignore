@@ -1,0 +1,27 @@
+# EAS usa este archivo en lugar de .gitignore.
+node_modules/
+/.expo
+/dist
+/android
+/ios
+.env
+.env.*
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.key
+credentials.json
+google-services.json
+
+/test
+/app/eliminacion-datos.js
+*.patch
+/.codex
+/.agents
+/.aws
+/coverage
+*.log

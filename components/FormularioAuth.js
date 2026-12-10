@@ -12,7 +12,7 @@ import { CampoFormulario } from './CampoFormulario';
 import { PantallaPersonal } from './PantallaPersonal';
 
 const textos = {
-  login: ['Iniciar sesión', 'Usa tu correo y la contraseña de tu cuenta de Gestión de personal.', 'log-in-outline'],
+  login: ['Iniciar sesión', 'Accede a Gestión de personal con tu cuenta.', 'shield-checkmark-outline'],
   registro: ['Crear cuenta', 'Crea una contraseña propia para Gestión de personal. Usa al menos ocho caracteres, con una mayúscula, una minúscula y un número.', 'person-add-outline'],
   verificacion: ['Verificar correo', 'Ingresa el código de seis dígitos que Gestión de personal envió a tu correo.', 'mail-outline'],
 };
@@ -78,21 +78,23 @@ export function FormularioAuth({ modo }) {
 
   function pantalla(accesoSocial) {
     return (
-    <PantallaPersonal titulo={titulo} descripcion={descripcion} icono={icono} identificacion="Gestión de personal · Proyecto académico">
-      <View style={estilos.tarjeta}>
+    <PantallaPersonal titulo={titulo} descripcion={descripcion} icono={icono}
+      identificacion={esLogin ? 'Gestión de personal' : 'Gestión de personal · Proyecto académico'}>
+      <View style={[estilos.tarjeta, esLogin && estilos.acceso]}>
         {esRegistro && (
           <CampoFormulario etiqueta="Nombre completo" value={nombre} onChangeText={setNombre}
             autoComplete="name" editable={!accion} />
         )}
         <CampoFormulario etiqueta="Correo electrónico" value={correo} onChangeText={setCorreo}
-          keyboardType="email-address" autoCapitalize="none" autoComplete="email" editable={!accion} />
+          keyboardType="email-address" autoCapitalize="none" autoComplete="email" editable={!accion && !oauthOcupado} />
         {esVerificacion ? (
           <CampoFormulario etiqueta="Código de seis dígitos" value={codigo} maxLength={6}
             keyboardType="number-pad" autoComplete="one-time-code" editable={!accion}
             onChangeText={(texto) => setCodigo(texto.replace(/[^0-9]/g, ''))} />
         ) : (
-          <CampoFormulario etiqueta="Contraseña de Gestión de personal" value={password} onChangeText={setPassword} esPassword
-            autoCapitalize="none" autoComplete={esLogin ? 'current-password' : 'new-password'} editable={!accion} />
+          <CampoFormulario etiqueta="Contraseña" value={password} onChangeText={setPassword} esPassword
+            autoCapitalize="none" autoComplete={esLogin ? 'current-password' : 'new-password'} editable={!accion && !oauthOcupado}
+            onSubmitEditing={esLogin ? () => enviar() : undefined} />
         )}
         {esRegistro && (
           <CampoFormulario etiqueta="Confirmar contraseña" value={confirmacion} onChangeText={setConfirmacion}
@@ -107,12 +109,13 @@ export function FormularioAuth({ modo }) {
             Si el servicio está inactivo, la respuesta puede tardar hasta un minuto por solicitud.
           </Text>
         )}
-        <BotonPrincipal titulo={esVerificacion ? 'Verificar código' : titulo}
+        <BotonPrincipal titulo={esVerificacion ? 'Verificar código' : titulo} icono={esLogin ? 'log-in-outline' : undefined}
           alPresionar={() => enviar()} cargando={accion === modo} deshabilitado={!!accion || oauthOcupado} />
         {esVerificacion && (
           <BotonPrincipal titulo="Reenviar código" alPresionar={() => enviar('reenviar')}
             cargando={accion === 'reenviar'} deshabilitado={!!accion || oauthOcupado} />
         )}
+        {accesoSocial}
         {!accion && !oauthOcupado && (
           <View style={estilos.enlaces}>
             {esLogin ? (
@@ -127,8 +130,7 @@ export function FormularioAuth({ modo }) {
           </View>
         )}
       </View>
-      {accesoSocial}
-      <Link href="/privacidad" style={estilos.enlace}>Aviso de privacidad</Link>
+      <Link href="/privacidad" style={[estilos.enlace, esLogin && estilos.privacidad]}>Aviso de privacidad</Link>
     </PantallaPersonal>
     );
   }
@@ -139,8 +141,10 @@ export function FormularioAuth({ modo }) {
 
 const estilos = StyleSheet.create({
   tarjeta: { padding: 20, backgroundColor: colores.blanco, borderRadius: 18, gap: 14, borderWidth: 1, borderColor: colores.borde },
+  acceso: { padding: 22, gap: 18, borderRadius: 22 },
   enlaces: { gap: 12, alignItems: 'center' },
   enlace: { color: colores.principal, fontWeight: '700', textDecorationLine: 'underline', padding: 4 },
+  privacidad: { alignSelf: 'center', fontWeight: '500' },
   ayuda: { color: colores.texto, lineHeight: 20 },
   error: { color: colores.error, lineHeight: 20 },
   aviso: { color: colores.exito, lineHeight: 20 },

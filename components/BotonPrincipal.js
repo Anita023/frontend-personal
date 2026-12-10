@@ -17,8 +17,8 @@ export function BotonPrincipal({ titulo, alPresionar, cargando = false, deshabil
 const estilos = StyleSheet.create({
   boton: {
     minHeight: 48, backgroundColor: colores.principal, borderRadius: 12, padding: 12,
-    flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', maxWidth: '100%',
   },
   presionado: { opacity: 0.8 },
-  texto: { color: colores.blanco, fontSize: 16, fontWeight: '700' },
+  texto: { color: colores.blanco, fontSize: 16, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
 });

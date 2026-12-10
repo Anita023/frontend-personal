@@ -18,11 +18,11 @@ export default function Privacidad() {
           El servicio de autenticación guarda un hash de la contraseña de Gestión de personal.
           EmailJS recibe el nombre, el correo y el código necesario para entregar los mensajes de verificación.
         </Text>
-        <Text style={estilos.titulo}>Acceso con Google o Facebook</Text>
+        <Text style={estilos.titulo}>Acceso con Google</Text>
         <Text style={estilos.texto}>
-          Si eliges el acceso social, autorizas el inicio de sesión en el sitio del proveedor.
-          Gestión de personal usa el identificador, nombre y correo que el proveedor devuelve para identificar
-          o vincular la cuenta. La aplicación no recibe la contraseña de Google ni la de Facebook.
+          Si eliges este acceso, autorizas el inicio de sesión en el sitio de Google.
+          Gestión de personal usa el identificador, nombre y correo que Google devuelve para identificar
+          o vincular la cuenta. La contraseña se introduce en el sitio de Google.
         </Text>
         <Text style={estilos.titulo}>Sesión, registros y reportes</Text>
         <Text style={estilos.texto}>

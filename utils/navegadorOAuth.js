@@ -4,7 +4,7 @@ import { retornoAndroid } from '../constants/retornoOAuth';
 
 export function destinoOAuth() {
   if (Constants.executionEnvironment === 'storeClient') {
-    throw new Error('Usa una compilación de desarrollo de Android para iniciar sesión con redes sociales.');
+    throw new Error('Usa una compilación de desarrollo de Android para iniciar sesión con Google.');
   }
   return retornoAndroid;
 }

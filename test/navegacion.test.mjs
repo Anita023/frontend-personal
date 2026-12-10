@@ -68,6 +68,7 @@ test('Stack habilita las rutas públicas de autenticación y retira el grupo al 
 test('Tabs registra los seis destinos y conserva las etiquetas completas en ancho reducido', async () => {
   const { modulosGestion } = await import('../constants/modulosGestion.js');
   const Tabs = { Screen: Symbol() };
+  const ColeccionesGestionProvider = Symbol();
   const Layout = cargarLayout('../app/(tabs)/_layout.js', {
     'expo-router': { Tabs },
     '@expo/vector-icons': { Ionicons: 'Ionicons' },
@@ -75,8 +76,11 @@ test('Tabs registra los seis destinos y conserva las etiquetas completas en anch
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 24 }) },
     '../../constants/colores': { colores: {} },
     '../../constants/modulosGestion': { modulosGestion },
+    '../../context/ColeccionesGestionContext': { ColeccionesGestionProvider },
   });
-  const { type, props } = Layout();
+  const layout = Layout();
+  assert.equal(layout.type, ColeccionesGestionProvider);
+  const { type, props } = layout.props.children;
 
   assert.equal(type, Tabs);
   assert.equal(props.initialRouteName, 'menu');
@@ -96,4 +100,74 @@ test('Tabs registra los seis destinos y conserva las etiquetas completas en anch
     assert.equal(options.tabBarIcon({ color: '' }).type, 'Ionicons');
     assert.equal(options.tabBarLabel({ color: '' }).props.children, options.title.replace(' ', '\n'));
   }
+});
+
+test('el panel saluda a la cuenta, enlaza los accesos rápidos y deja sin cifra una consulta fallida', async () => {
+  const { modulosGestion } = await import('../constants/modulosGestion.js');
+  const { colores } = await import('../constants/colores.js');
+  const { coleccionesGestion, cantidadColeccion } = await import('../utils/coleccionesGestion.js');
+  const accesos = [];
+  let confirmando = false;
+  let indice = 0;
+  let salidas = 0;
+  const Menu = cargarLayout('../app/(tabs)/menu.js', {
+    '@expo/vector-icons': { Ionicons: 'Ionicons' },
+    'expo-router': { useRouter: () => ({ navigate: (ruta) => accesos.push(ruta) }), useFocusEffect() {} },
+    react: { useCallback: (callback) => callback, useRef: (current) => ({ current }), useState: (valor) => indice++ === 0
+      ? [confirmando, (nuevo) => { confirmando = nuevo; }] : [valor, () => {}] },
+    'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', ScrollView: 'ScrollView', Modal: 'Modal',
+      ActivityIndicator: 'ActivityIndicator', useWindowDimensions: () => ({ width: 320 }), StyleSheet: { create: (estilos) => estilos } },
+    'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+    '../../components/BotonPrincipal': { BotonPrincipal: 'BotonPrincipal' },
+    '../../components/PanelGestion': { EstadoPanel: 'EstadoPanel' },
+    '../../constants/colores': { colores },
+    '../../constants/modulosGestion': { modulosGestion },
+    '../../context/AuthContext': { useAuth: () => ({ cuenta: { nombre: 'Ana' }, cerrarSesion: async () => { salidas++; } }) },
+    '../../context/ColeccionesGestionContext': { useColeccionesGestion: () => ({ datos: {
+      usuarios: { lista: [{ id: 1 }] }, telefonos: { error: new Error() }, 'redes-sociales': { lista: [] },
+    } }) },
+    '../../utils/coleccionesGestion': { coleccionesGestion, cantidadColeccion },
+  });
+
+  function nodos(nodo) {
+    if (Array.isArray(nodo)) return Array.from(nodo).flatMap(nodos);
+    if (!nodo?.props) return [];
+    return [nodo, ...nodos(nodo.props.children)];
+  }
+  function renderizar() {
+    indice = 0;
+    return nodos(Menu());
+  }
+  const elementos = renderizar();
+  assert.ok(elementos.some(({ props }) => props.children === 'Gestión de Personal'));
+  assert.ok(elementos.some(({ props }) => Array.isArray(props.children) && props.children.join('') === 'Hola, Ana'));
+  const cifras = elementos.map(({ props }) => props.accessibilityLabel).filter((etiqueta) => etiqueta?.includes(', '));
+  assert.deepEqual(cifras, ['Personas, 1', 'Teléfonos, No disponible', 'Redes sociales, 0', 'Perfiles sociales, Cargando']);
+  const controles = elementos.filter(({ type, props }) => type === 'Pressable' && props.accessibilityRole === 'link');
+  assert.equal(controles.length, 7);
+  const estilosControl = ({ props }, pressed = false) => Object.assign({}, ...props.style({ pressed }));
+  for (const tarjeta of controles.slice(0, 4)) {
+    assert.equal(estilosControl(tarjeta).backgroundColor, colores.blanco);
+    assert.equal(estilosControl(tarjeta).borderWidth, 1);
+    assert.equal(estilosControl(tarjeta).flexBasis, 0);
+    assert.equal(estilosControl(tarjeta, true).backgroundColor, colores.blanco);
+  }
+  assert.equal(estilosControl(controles[4]).backgroundColor, colores.principal);
+  assert.equal(estilosControl(controles[4]).alignSelf, 'stretch');
+  for (const secundario of controles.slice(5)) {
+    assert.equal(estilosControl(secundario).backgroundColor, colores.blanco);
+    assert.equal(estilosControl(secundario).alignSelf, 'stretch');
+  }
+  controles.forEach(({ props }) => props.onPress());
+  assert.ok(accesos.some((href) => href.pathname === '/personas' && href.params.accion === 'registrar'));
+  assert.ok(accesos.some((href) => href.pathname === '/personas' && href.params.accion === 'consultar'));
+  assert.ok(accesos.includes('/reportes'));
+  const cerrar = elementos.find(({ props }) => props.accessibilityLabel === 'Cerrar sesión');
+  cerrar.props.onPress();
+  assert.equal(salidas, 0);
+  renderizar().find(({ type }) => type === 'Modal').props.onRequestClose();
+  assert.ok(!renderizar().some(({ type }) => type === 'Modal'));
+  cerrar.props.onPress();
+  await renderizar().find(({ props }) => props.titulo === 'Cerrar sesión').props.alPresionar();
+  assert.equal(salidas, 1);
 });

@@ -1,88 +1,84 @@
-import { Link } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+﻿import { Link } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { colores } from '../constants/colores';
 import { modulosGestion, tiposTelefono } from '../constants/modulosGestion';
 import { useAuth } from '../context/AuthContext';
+import { useColeccionesGestion } from '../context/ColeccionesGestionContext';
 import { claveRegistro, solicitarGestion } from '../services/gestion';
-import { errorGestion, nombrePersona, prepararDatos, textoComparable } from '../utils/gestion';
+import { iconoRed } from '../utils/catalogosGestion';
+import { errorGestion, nombrePersona, prepararDatos } from '../utils/gestion';
+import { urlPerfilValida } from '../utils/urlPerfil';
 import { BotonPrincipal } from './BotonPrincipal';
-import { CampoFormulario } from './CampoFormulario';
 import { DetalleGestion } from './DetalleGestion';
 import { FormularioGestion } from './FormularioGestion';
+import { ListadoGestion } from './ListadoGestion';
+import { EstadoPanel, TarjetaPanel, estilosPanel } from './PanelGestion';
 import { PantallaPersonal } from './PantallaPersonal';
+
+const configuraciones = {
+  telefonos: { recursos: ['telefonos', 'usuarios'], descripcion: 'Números, tipos y estados de contacto' },
+  'redes-sociales': { recursos: ['redes-sociales', 'perfiles-sociales'], descripcion: 'Catálogo de plataformas y perfiles asociados' },
+  'perfiles-sociales': { recursos: ['perfiles-sociales', 'usuarios', 'redes-sociales'], descripcion: 'Enlaces de las personas en redes sociales' },
+};
+const tipos = tiposTelefono.map((tipo) => ({ valor: tipo, etiqueta: tipo }));
+const filtrosIniciales = { busqueda: '', tipo: '', estado: '', red: '' };
 
 export function PantallaGestion({ recurso }) {
   const modulo = modulosGestion[recurso];
+  const { recursos, descripcion } = configuraciones[recurso];
   const { invalidarSesion } = useAuth();
-  const [registros, setRegistros] = useState([]);
-  const [opciones, setOpciones] = useState({
-    usuarios: [], 'redes-sociales': [], tipos: tiposTelefono.map((tipo) => ({ valor: tipo, etiqueta: tipo })),
-  });
-  const [busqueda, setBusqueda] = useState('');
   const [vista, setVista] = useState('lista');
   const [seleccion, setSeleccion] = useState(null);
   const [datos, setDatos] = useState({});
+  const [filtros, setFiltros] = useState(filtrosIniciales);
   const [accion, setAccion] = useState('');
-  const [error, setError] = useState('');
+  const [fallo, setFallo] = useState(null);
   const [aviso, setAviso] = useState('');
-  const [cargado, setCargado] = useState(false);
   const solicitud = useRef(null);
   const ocupado = !!accion;
+  const { datos: colecciones, actualizar, cargar } = useColeccionesGestion(recursos, vista === 'lista');
+  const personas = colecciones.usuarios?.lista;
+  const redes = colecciones['redes-sociales']?.lista;
+  const opciones = useMemo(() => ({
+    usuarios: personas?.map((persona) => ({ valor: persona.id, etiqueta: nombrePersona(persona) })) ?? [],
+    'redes-sociales': redes?.map((red) => ({ valor: red.id, etiqueta: red.nombre })) ?? [],
+    tipos,
+  }), [personas, redes]);
 
-  const ejecutar = useCallback(async (operacion, trabajo) => {
+  async function ejecutar(operacion, trabajo) {
     if (solicitud.current) return;
     const control = new AbortController();
     solicitud.current = control;
     setAccion(operacion);
-    setError('');
+    setFallo(null);
+    setAviso('');
     try {
       await trabajo(control.signal);
-    } catch (fallo) {
+    } catch (error) {
       if (control.signal.aborted) return;
-      if (fallo.response?.status === 401) await invalidarSesion();
-      else setError(errorGestion(fallo, recurso, operacion));
+      if (error.response?.status === 401) await invalidarSesion();
+      else setFallo({
+        mensaje: errorGestion(error, recurso, operacion),
+        reintentar: operacion === 'consultar' ? () => ejecutar(operacion, trabajo) : undefined,
+      });
     } finally {
       if (solicitud.current === control) {
         solicitud.current = null;
         setAccion('');
       }
     }
-  }, [invalidarSesion, recurso]);
+  }
 
-  const cargar = useCallback(() => ejecutar('cargar', async (signal) => {
-    const necesitaPersonas = recurso === 'telefonos' || recurso === 'perfiles-sociales';
-    const [lista, personas, redes] = await Promise.all([
-      solicitarGestion('GET', recurso, null, null, signal),
-      necesitaPersonas ? solicitarGestion('GET', 'usuarios', null, null, signal) : [],
-      recurso === 'perfiles-sociales' ? solicitarGestion('GET', 'redes-sociales', null, null, signal) : [],
-    ]);
-    if (signal.aborted) return;
-    setRegistros(lista);
-    setOpciones((previas) => ({
-      ...previas,
-      usuarios: personas.map((persona) => ({ valor: persona.id, etiqueta: nombrePersona(persona) })),
-      'redes-sociales': redes.map((red) => ({ valor: red.id, etiqueta: red.nombre })),
-    }));
-    setCargado(true);
-  }), [ejecutar, recurso]);
-
-  useEffect(() => {
-    cargar();
-    return () => {
-      solicitud.current?.abort();
-      solicitud.current = null;
-    };
-  }, [cargar]);
+  useEffect(() => () => solicitud.current?.abort(), []);
 
   function volver() {
     setVista('lista');
     setSeleccion(null);
-    setError('');
+    setFallo(null);
   }
 
   function abrir(registro) {
-    setAviso('');
     ejecutar('consultar', async (signal) => {
       const detalle = await solicitarGestion('GET', recurso, claveRegistro(recurso, registro), null, signal);
       if (signal.aborted) return;
@@ -96,122 +92,100 @@ export function PantallaGestion({ recurso }) {
     let cuerpo;
     try {
       cuerpo = prepararDatos(recurso, datos, editando);
-    } catch (fallo) {
-      setError(fallo.message);
+    } catch (error) {
+      setFallo({ mensaje: error.message });
       return;
     }
     ejecutar('guardar', async (signal) => {
       const clave = editando ? claveRegistro(recurso, seleccion) : null;
-      const guardado = await solicitarGestion(editando ? 'PUT' : 'POST', recurso, clave, cuerpo, signal);
+      await solicitarGestion(editando ? 'PUT' : 'POST', recurso, clave, cuerpo, signal);
       if (signal.aborted) return;
-      // Actualiza la lista con la respuesta confirmada y evita repetir una escritura para refrescar.
-      setRegistros((previos) => editando
-        ? previos.map((registro) => claveRegistro(recurso, registro) === clave ? guardado : registro)
-        : [...previos, guardado]);
       volver();
-      setBusqueda('');
+      setFiltros(filtrosIniciales);
       setAviso(editando ? 'Cambios guardados.' : 'Registro creado.');
     });
   }
 
   function eliminar() {
     ejecutar('eliminar', async (signal) => {
-      const clave = claveRegistro(recurso, seleccion);
-      const resultado = await solicitarGestion('DELETE', recurso, clave, null, signal);
+      const resultado = await solicitarGestion('DELETE', recurso, claveRegistro(recurso, seleccion), null, signal);
       if (signal.aborted) return;
-      setRegistros((previos) => previos.filter((registro) => claveRegistro(recurso, registro) !== clave));
       volver();
-      setAviso(resultado.mensaje || 'Registro eliminado.');
+      setAviso(resultado?.mensaje || 'Registro eliminado.');
     });
   }
 
   function describir(registro) {
-    const persona = opciones.usuarios.find((item) => String(item.valor) === String(registro.usuarioId));
-    const red = opciones['redes-sociales'].find((item) => String(item.valor) === String(registro.redSocialId));
-    const usuario = persona?.etiqueta ?? 'Persona #' + registro.usuarioId;
-    if (recurso === 'usuarios') return [nombrePersona(registro), registro.ciudad + ' · ' + registro.edad + ' años'];
-    if (recurso === 'telefonos') return [registro.numero, [usuario, registro.tipo, registro.activo ? 'Activo' : 'Inactivo'].join(' · ')];
-    if (recurso === 'redes-sociales') return [registro.nombre, ''];
-    return [(registro.red ?? red?.etiqueta ?? 'Red #' + registro.redSocialId) + ' · ' + usuario, registro.urlPerfil];
+    if (recurso === 'redes-sociales') return { titulo: registro.nombre, red: registro.nombre };
+    const persona = opciones.usuarios.find(({ valor }) => String(valor) === String(registro.usuarioId))?.etiqueta ??
+      'Persona #' + registro.usuarioId;
+    if (recurso === 'telefonos') return { titulo: registro.numero, persona };
+    const red = opciones['redes-sociales'].find(({ valor }) => String(valor) === String(registro.redSocialId))?.etiqueta ??
+      registro.red ?? 'Red #' + registro.redSocialId;
+    return { titulo: red, persona, red };
   }
 
-  const filtro = textoComparable(busqueda.trim());
-  const visibles = registros.map((registro) => ({ registro, textos: describir(registro) }))
-    .filter(({ textos }) => textoComparable(textos.join(' ')).includes(filtro));
+  function enlace(valor) {
+    const url = urlPerfilValida(valor);
+    if (!url) return <Text style={estilosPanel.texto}>El enlace registrado no es válido.</Text>;
+    return <BotonPrincipal titulo="Abrir enlace" icono="open-outline" deshabilitado={ocupado} alPresionar={async () => {
+      setFallo(null);
+      try {
+        await Linking.openURL(url);
+      } catch {
+        setFallo({ mensaje: 'No se pudo abrir el enlace del perfil.' });
+      }
+    }} />;
+  }
+
+  const detalle = seleccion && describir(seleccion);
+  const icono = detalle?.red ? iconoRed(detalle.red) : modulo.icono;
   const formulario = vista === 'nuevo' || vista === 'editar';
 
   return (
-    <PantallaPersonal titulo={modulo.titulo} descripcion="Gestión de personal" icono={modulo.icono} ancho={740}>
+    <PantallaPersonal titulo={modulo.titulo} descripcion={descripcion} icono={modulo.icono} ancho={940} alInicio>
       <Link href="/menu" replace style={estilos.enlace}>Volver al menú</Link>
-      {!!error && <Text accessibilityRole="alert" style={estilos.error}>{error}</Text>}
+      <EstadoPanel error={fallo?.mensaje} reintentar={fallo?.reintentar} cargando={ocupado} mensaje="Procesando solicitud…" />
       {!!aviso && <Text accessibilityLiveRegion="polite" style={estilos.aviso}>{aviso}</Text>}
-      {ocupado && (
-        <View style={estilos.fila}>
-          <ActivityIndicator color={colores.principal} />
-          <Text accessibilityLiveRegion="polite" style={estilos.texto}>Procesando solicitud…</Text>
-        </View>
-      )}
-      {vista === 'lista' && (
-        <>
-          <View style={estilos.tarjeta}>
-            <CampoFormulario etiqueta={'Buscar ' + modulo.titulo.toLowerCase()} value={busqueda} onChangeText={setBusqueda} />
-            {cargado && <Text accessibilityLiveRegion="polite" style={estilos.texto}>{visibles.length} de {registros.length} registros</Text>}
-            <View style={estilos.fila}>
-              <BotonPrincipal titulo="Actualizar" icono="refresh-outline" alPresionar={cargar} deshabilitado={ocupado} />
-              <BotonPrincipal titulo={'Crear ' + modulo.singular} icono="add-outline" deshabilitado={ocupado || !cargado}
-                alPresionar={() => { setDatos({ activo: true }); setAviso(''); setError(''); setVista('nuevo'); }} />
-            </View>
-          </View>
-          {cargado && !visibles.length && <Text style={estilos.texto}>{filtro ? 'No hay coincidencias.' : 'Aún no hay registros.'}</Text>}
-          {visibles.map(({ registro, textos: [titulo, detalle] }) => (
-            <View key={claveRegistro(recurso, registro)} style={estilos.tarjeta}>
-              <Text style={estilos.titulo}>{titulo}</Text>
-              {!!detalle && <Text style={estilos.texto}>{detalle}</Text>}
-              <BotonPrincipal titulo="Consultar" icono="eye-outline" alPresionar={() => abrir(registro)} deshabilitado={ocupado} />
-            </View>
-          ))}
-        </>
-      )}
+      {vista === 'lista' && <ListadoGestion recurso={recurso} recursos={recursos} colecciones={colecciones}
+        opciones={opciones} describir={describir} ocupado={ocupado} abrir={abrir} abrirEnlace={enlace}
+        filtros={filtros} cambiarFiltro={(campo, valor) => setFiltros((previos) => ({ ...previos, [campo]: valor }))}
+        crear={() => { setDatos({ activo: true }); setAviso(''); setFallo(null); setVista('nuevo'); }}
+        actualizar={() => actualizar(true)} reintentar={(fallidas) => fallidas.forEach((clave) => cargar(clave, true))} />}
       {vista === 'detalle' && (
-        <View style={estilos.tarjeta}>
-          <Text accessibilityRole="header" style={estilos.titulo}>{describir(seleccion)[0]}</Text>
+        <TarjetaPanel titulo={detalle.titulo} icono={icono}>
           <DetalleGestion recurso={recurso} registro={seleccion} campos={modulo.campos} opciones={opciones} />
-          <View style={estilos.fila}>
-            <BotonPrincipal titulo="Editar" icono="create-outline" alPresionar={() => { setDatos(seleccion); setError(''); setVista('editar'); }} />
-            <BotonPrincipal titulo="Eliminar" icono="trash-outline" alPresionar={() => { setError(''); setVista('confirmar'); }} />
-            <BotonPrincipal titulo="Volver a la lista" alPresionar={volver} />
+          <View style={estilosPanel.fila}>
+            {recurso === 'perfiles-sociales' && enlace(seleccion.urlPerfil)}
+            <BotonPrincipal titulo="Editar" icono="create-outline" deshabilitado={ocupado}
+              alPresionar={() => { setDatos(seleccion); setFallo(null); setVista('editar'); }} />
+            <BotonPrincipal titulo="Eliminar" icono="trash-outline" deshabilitado={ocupado}
+              alPresionar={() => { setFallo(null); setVista('confirmar'); }} />
+            <BotonPrincipal titulo="Volver a la lista" icono="arrow-back-outline" alPresionar={volver} deshabilitado={ocupado} />
           </View>
-        </View>
+        </TarjetaPanel>
       )}
       {vista === 'confirmar' && (
-        <View style={estilos.tarjeta}>
-          <Text accessibilityRole="header" style={estilos.titulo}>Confirmar eliminación</Text>
-          <Text style={estilos.texto}>¿Quieres eliminar «{describir(seleccion)[0]}»?</Text>
-          <View style={estilos.fila}>
-            <BotonPrincipal titulo="Confirmar eliminación" alPresionar={eliminar} cargando={accion === 'eliminar'} />
-            <BotonPrincipal titulo="Cancelar" alPresionar={() => { setError(''); setVista('detalle'); }} deshabilitado={ocupado} />
+        <TarjetaPanel titulo="Confirmar eliminación" icono="trash-outline">
+          <Text style={estilosPanel.texto}>¿Quieres eliminar «{detalle.titulo}{detalle.persona ? ' · ' + detalle.persona : ''}»?</Text>
+          <View style={estilosPanel.fila}>
+            <BotonPrincipal titulo="Confirmar eliminación" icono="trash-outline" alPresionar={eliminar} cargando={accion === 'eliminar'} />
+            <BotonPrincipal titulo="Cancelar" alPresionar={() => { setFallo(null); setVista('detalle'); }} deshabilitado={ocupado} />
           </View>
-          {!!error && <BotonPrincipal titulo="Volver a la lista" alPresionar={volver} deshabilitado={ocupado} />}
-        </View>
+        </TarjetaPanel>
       )}
       {formulario && (
-        <View style={estilos.tarjeta}>
-          <Text accessibilityRole="header" style={estilos.titulo}>{(vista === 'editar' ? 'Editar ' : 'Crear ') + modulo.singular}</Text>
+        <TarjetaPanel titulo={(vista === 'editar' ? 'Editar ' : 'Crear ') + modulo.singular} icono={modulo.icono}>
           <FormularioGestion campos={modulo.campos} datos={datos} opciones={opciones}
             cambiar={(clave, valor) => setDatos((anteriores) => ({ ...anteriores, [clave]: valor }))}
             editar={vista === 'editar'} ocupado={ocupado} guardar={guardar} cancelar={volver} />
-        </View>
+        </TarjetaPanel>
       )}
     </PantallaPersonal>
   );
 }
 
 const estilos = StyleSheet.create({
-  enlace: { alignSelf: 'flex-start', color: colores.principal, fontWeight: '700', paddingVertical: 10, textDecorationLine: 'underline' },
-  tarjeta: { backgroundColor: colores.blanco, borderRadius: 16, borderWidth: 1, borderColor: colores.borde, padding: 16, gap: 12 },
-  fila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  titulo: { color: colores.principal, fontWeight: '800', fontSize: 18 },
-  texto: { color: colores.texto, lineHeight: 22 },
-  aviso: { color: colores.exito, padding: 10, backgroundColor: colores.blanco, borderRadius: 12 },
-  error: { color: colores.error, padding: 10, backgroundColor: colores.blanco, borderRadius: 12 },
+  enlace: { alignSelf: 'flex-start', color: colores.principal, fontWeight: '700', paddingVertical: 8, textDecorationLine: 'underline' },
+  aviso: { color: colores.exito, padding: 12, backgroundColor: colores.blanco, borderRadius: 12 },
 });

@@ -2,11 +2,18 @@ import { Link } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { BotonPrincipal } from '../../components/BotonPrincipal';
+import { EstadoPanel, IconoPanel, TarjetaPanel, estilosPanel } from '../../components/PanelGestion';
 import { PantallaPersonal } from '../../components/PantallaPersonal';
 import { colores } from '../../constants/colores';
 import { useAuth } from '../../context/AuthContext';
 import { mensajeErrorReporte, obtenerReportePersonas } from '../../services/reportes';
 import { entregarReporte } from '../../utils/entregarReporte';
+
+const contenido = [
+  ['person-outline', 'Datos personales y edad de las personas activas'],
+  ['call-outline', 'Teléfonos asociados, con tipo y estado'],
+  ['globe-outline', 'Redes y enlaces de los perfiles asociados'],
+];
 
 export default function Reportes() {
   const { invalidarSesion } = useAuth();
@@ -41,32 +48,37 @@ export default function Reportes() {
   }
 
   return (
-    <PantallaPersonal titulo="Reportes PDF" descripcion="Descarga el reporte de personas activas."
-      icono="document-text-outline" ancho={640}>
+    <PantallaPersonal titulo="Reportes PDF" descripcion="Genera un archivo con los registros de personas activas."
+      icono="document-text-outline" ancho={740} alInicio>
       <Link href="/menu" replace style={estilos.enlace}>Volver al menú</Link>
-      <View style={estilos.tarjeta}>
-        <Text accessibilityRole="header" style={estilos.titulo}>Personas activas</Text>
-        <Text style={estilos.texto}>El reporte contiene los datos de las personas activas y sus teléfonos y perfiles sociales asociados.</Text>
-        {Platform.OS === 'android' && (
-          <Text style={estilos.texto}>Android abrirá el menú para guardar o compartir el archivo mediante una aplicación disponible.</Text>
-        )}
-        {generando && (
-          <Text accessibilityLiveRegion="polite" style={estilos.texto}>El servicio puede tardar en activarse. Espera mientras se prepara el PDF.</Text>
-        )}
-        <BotonPrincipal titulo={generando ? 'Preparando PDF…' : 'Generar y descargar PDF'}
-          icono="download-outline" cargando={generando} alPresionar={generar} />
-        {!!error && <Text accessibilityRole="alert" style={estilos.error}>{error}</Text>}
-        {!!aviso && <Text accessibilityLiveRegion="polite" style={estilos.aviso}>{aviso}</Text>}
-      </View>
+      <TarjetaPanel titulo="Contenido del reporte" icono="document-text-outline">
+        {contenido.map(([icono, texto]) => (
+          <View key={icono} style={estilos.elemento}>
+            <IconoPanel icono={icono} />
+            <Text style={[estilosPanel.texto, estilos.descripcion]}>{texto}</Text>
+          </View>
+        ))}
+      </TarjetaPanel>
+      <TarjetaPanel>
+        <Text style={estilosPanel.texto}>{Platform.OS === 'android'
+          ? 'Al generar el PDF se abrirá el menú de Android para guardarlo o compartirlo.'
+          : 'El PDF se guardará en las descargas del navegador.'}</Text>
+        <BotonPrincipal titulo={generando ? 'Preparando PDF…' : error ? 'Reintentar generación'
+          : Platform.OS === 'android' ? 'Generar y compartir PDF' : 'Generar y descargar PDF'}
+          icono={error ? 'refresh-outline' : Platform.OS === 'android' ? 'share-social-outline' : 'download-outline'}
+          cargando={generando} alPresionar={generar} />
+      </TarjetaPanel>
+      <EstadoPanel cargando={generando} error={error} mensaje="Preparando el PDF. El servicio puede tardar en activarse." />
+      {!!aviso && <TarjetaPanel titulo="PDF preparado" icono="checkmark-circle-outline">
+        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>{aviso}</Text>
+      </TarjetaPanel>}
     </PantallaPersonal>
   );
 }
 
 const estilos = StyleSheet.create({
   enlace: { alignSelf: 'flex-start', color: colores.principal, fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 10 },
-  tarjeta: { backgroundColor: colores.blanco, borderRadius: 18, borderWidth: 1, borderColor: colores.borde, padding: 20, gap: 14 },
-  titulo: { color: colores.principal, fontSize: 20, fontWeight: '800' },
-  texto: { color: colores.texto, fontSize: 16, lineHeight: 23 },
-  error: { color: colores.error },
+  elemento: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  descripcion: { flex: 1 },
   aviso: { color: colores.exito },
 });

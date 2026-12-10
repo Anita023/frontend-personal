@@ -4,7 +4,7 @@ import { BotonPrincipal } from './BotonPrincipal';
 import { CampoFormulario } from './CampoFormulario';
 import { SelectorGestion } from './SelectorGestion';
 
-export function FormularioGestion({ campos, datos, opciones, cambiar, editar, ocupado, guardar, cancelar }) {
+export function CamposGestion({ campos, datos, opciones, cambiar, editar, ocupado }) {
   return (
     <View style={estilos.formulario}>
       {campos.map(({ clave, etiqueta, selector, fijo, interruptor, ...entrada }) => {
@@ -22,8 +22,16 @@ export function FormularioGestion({ campos, datos, opciones, cambiar, editar, oc
         return <CampoFormulario key={clave} etiqueta={etiqueta} value={datos[clave] ?? ''}
           onChangeText={(valor) => cambiar(clave, valor)} editable={!ocupado} {...entrada} />;
       })}
-      <BotonPrincipal titulo="Guardar" alPresionar={guardar} cargando={ocupado} />
-      <BotonPrincipal titulo="Cancelar" alPresionar={cancelar} deshabilitado={ocupado} />
+    </View>
+  );
+}
+
+export function FormularioGestion({ guardar, cancelar, ...props }) {
+  return (
+    <View style={estilos.formulario}>
+      <CamposGestion {...props} />
+      <BotonPrincipal titulo="Guardar" alPresionar={guardar} cargando={props.ocupado} />
+      <BotonPrincipal titulo="Cancelar" alPresionar={cancelar} deshabilitado={props.ocupado} />
     </View>
   );
 }

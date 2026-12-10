@@ -1,5 +1,5 @@
-import { PantallaGestion } from '../../components/PantallaGestion';
+import { PantallaPersonas } from '../../components/PantallaPersonas';
 
 export default function Modulo() {
-  return <PantallaGestion recurso="usuarios" />;
+  return <PantallaPersonas />;
 }

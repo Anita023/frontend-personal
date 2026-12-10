@@ -1,4 +1,5 @@
-import { modulosGestion, tiposTelefono } from '../constants/modulosGestion';
+import { modulosGestion, tiposTelefono } from '../constants/modulosGestion.js';
+import { urlPerfilValida } from './urlPerfil.js';
 
 export function nombrePersona(persona) {
   return persona.nombre + ' ' + persona.apellido;
@@ -41,15 +42,20 @@ export function prepararDatos(recurso, formulario, editando) {
     if (!/^\+?\d{7,15}$/.test(datos.numero)) throw new Error('Escribe entre 7 y 15 dígitos, con + inicial opcional.');
     if (!tiposTelefono.includes(datos.tipo)) throw new Error('Selecciona un tipo de teléfono válido.');
   }
-  if (recurso === 'perfiles-sociales' && !/^https?:\/\/\S+$/i.test(datos.urlPerfil)) {
-    throw new Error('Escribe una URL que empiece por http:// o https:// y que no tenga espacios.');
+  if (recurso === 'perfiles-sociales' && !urlPerfilValida(datos.urlPerfil)) {
+    throw new Error('Escribe una URL de perfil válida con http:// o https://.');
   }
   return datos;
+}
+
+export function escrituraRechazada(error) {
+  return [400, 401, 403, 404, 409, 422, 429].includes(error.response?.status);
 }
 
 export function errorGestion(error, recurso, accion) {
   const estado = error.response?.status;
   const datos = error.response?.data;
+  if (error.code === 'GESTION_RESPUESTA_INVALIDA') return 'Gestión devolvió una respuesta inesperada. Comprueba el resultado en la lista.';
   if (estado === 409 && recurso === 'redes-sociales') {
     return accion === 'eliminar'
       ? 'La red social está vinculada a perfiles. Quita primero esas asociaciones.'

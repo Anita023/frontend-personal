@@ -4,6 +4,7 @@ import { Text, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colores } from '../../constants/colores';
 import { modulosGestion } from '../../constants/modulosGestion';
+import { ColeccionesGestionProvider } from '../../context/ColeccionesGestionContext';
 
 const pestanas = [
   { nombre: 'menu', titulo: 'Inicio', icono: 'home-outline' },
@@ -19,10 +20,11 @@ export default function LayoutPestanas() {
   const { width, fontScale } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const compacta = width < 600;
-  const fontSize = width < 360 ? 10 : 11;
+  const fontSize = width < 340 ? 9 : width < 360 ? 10 : 11;
   const lineHeight = fontSize + 3;
 
   return (
+    <ColeccionesGestionProvider>
     <Tabs
       initialRouteName="menu"
       backBehavior="initialRoute"
@@ -32,6 +34,7 @@ export default function LayoutPestanas() {
         tabBarActiveTintColor: colores.principal,
         tabBarInactiveTintColor: colores.texto,
         tabBarActiveBackgroundColor: colores.azulClaro,
+        tabBarItemStyle: { minWidth: 0 },
         tabBarStyle: {
           backgroundColor: colores.blanco,
           borderTopColor: colores.borde,
@@ -48,7 +51,7 @@ export default function LayoutPestanas() {
             tabBarAccessibilityLabel: titulo,
             tabBarIcon: ({ color }) => <Ionicons name={icono} size={22} color={color} />,
             tabBarLabel: ({ color }) => (
-              <Text style={{ color, fontSize, lineHeight, textAlign: 'center' }}>
+              <Text numberOfLines={2} maxFontSizeMultiplier={1.25} style={{ color, fontSize, lineHeight, textAlign: 'center' }}>
                 {compacta ? titulo.replace(' ', '\n') : titulo}
               </Text>
             ),
@@ -56,5 +59,6 @@ export default function LayoutPestanas() {
         />
       ))}
     </Tabs>
+    </ColeccionesGestionProvider>
   );
 }

@@ -1,0 +1,23 @@
+{
+  "cli": {
+    "appVersionSource": "local",
+    "requireCommit": true
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "developmentClient": false,
+      "environment": "production",
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_AUTH_API_URL": "https://personal-autenticacion.onrender.com",
+        "EXPO_PUBLIC_GESTION_API_URL": "https://personal-gestion.onrender.com",
+        "EXPO_PUBLIC_REPORTES_API_URL": "https://personal-reportes.onrender.com",
+        "EXPO_PUBLIC_OAUTH_HABILITADO": "true"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}
